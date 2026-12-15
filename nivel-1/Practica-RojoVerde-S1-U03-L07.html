@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Práctica Unidad 3 · Lección 7: Unidad 3 · Misión: ¿quién es quién?</title>
+<title>Práctica Unidad 3 · Lección 7: Misión: ¿quién es quién?</title>
 <style>
 :root{--ok:#1b8a3a;--okbg:#e6f6ea;--no:#c62828;--nobg:#fdecec;--casi:#d97706;--casibg:#fff4e0;--ink:#19343a;--acc:#006d77}
 *{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:var(--ink);background:#f4f8f8;line-height:1.45}
@@ -95,9 +95,10 @@ const KIND={open:'Escribe tu versión y compárala con el modelo',cloze:'Vocabul
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
 function start(){app.innerHTML=`<div class="card"><h2 style="margin-top:0">¡Hola! Antes de empezar</h2>
-<label for="nm">Tu nombre</label><input type="text" id="nm" autocomplete="off">
-<label for="pd">Hora de clase (period)</label><select id="pd" style="font-size:1.1em;padding:6px"><option value="">—</option>${[1,2,3,4,5,6,7,8].map(p=>`<option>${p}</option>`).join('')}</select>
-<p class="legend"><span><i class="sw" style="background:var(--ok)"></i>verde = vas bien</span><span><i class="sw" style="background:var(--no)"></i>rojo = revisa</span><span><i class="sw" style="background:var(--casi)"></i>naranja = falta o sobra una tilde</span></p>
+<p class="hint">Esta práctica no cambia tu nota de Canvas. Tu nombre y tu hora solo salen en la pantalla final, para una captura si tu docente la pide.</p>
+<label for="nm">Tu nombre</label><input type="text" id="nm" autocomplete="off" value="${esc(S.name||'')}">
+<label for="pd">Hora de clase (period)</label><select id="pd" style="font-size:1.1em;padding:6px"><option value="">—</option>${[1,2,3,4,5,6,7,8].map(p=>`<option${String(S.period)===String(p)?' selected':''}>${p}</option>`).join('')}</select>
+<p class="legend"><span><i class="sw" style="background:var(--ok)"></i>verde = vas bien</span><span><i class="sw" style="background:var(--no)"></i>rojo = revisa</span><span><i class="sw" style="background:var(--casi)"></i>naranja = casi (falta o sobra una tilde o el artículo)</span></p>
 <p class="hint">${ITEMS.length} ejercicios. Escribe y mira los colores. Si fallas, inténtalo otra vez. «Ayuda» te da la siguiente letra (cuenta como ayuda). Los ejercicios con error vuelven al final.</p>
 <label><input type="checkbox" id="tl" ${S.tildes?'checked':''}> Las tildes cuentan (modo desafío)</label>
 <label><input type="checkbox" id="fm" ${S.fin?'checked':''}> Sin apoyo: compruebo al enviar cada respuesta (sin colores ni ayuda mientras escribo)</label>
@@ -132,7 +133,7 @@ function check(){const it=S.cur;const ins=[...app.querySelectorAll('.blank-in')]
  if(S.fin){S.solved=true;const okk=res!=='no';if(okk&&!S.seen.has(it.i))S.first++;else S.missed.add(it.i);S.seen.add(it.i);tone(okk);
   fb.className='fb '+(okk?'ok':'no');fb.innerHTML=okk?(res==='casi'?'● '+esc(msg):'✓ ¡Correcto!'):'✗ Respuesta: <b>'+esc(it.t==='fill'?ans.join(' · '):it.a[0])+'</b>';
   chk.textContent='Siguiente ⏎';hlp.disabled=true;if(okk)play(it.aud);return}
- if(res==='no'){S.att++;tone(false);fb.className='fb no';fb.textContent='✗ Todavía no. '+(msg||'Mira las letras rojas e inténtalo otra vez.');if(S.att>=2)shw.style.display='inline-block';
+ if(res==='no'){S.att++;tone(false);/*okprefix-v14*/if(!msg&&ins.some(i=>{const t=key(i.value);return t&&answersFor(i).some(a=>{const k=key(a);return k!==t&&base(k).startsWith(base(t)+' ')})}))msg='Vas bien, pero falta una parte. Sigue escribiendo.';fb.className='fb no';fb.textContent='✗ Todavía no. '+(msg||'Mira las letras rojas e inténtalo otra vez.');if(S.att>=2)shw.style.display='inline-block';
   if(it.t==='dict'&&S.att===1)setTimeout(()=>play(it.aud,.8),400);return}
  S.solved=true;tone(true);const firstTry=S.att===0&&S.help===0&&!S.seen.has(it.i);
  if(firstTry)S.first++;else S.missed.add(it.i);
@@ -157,7 +158,7 @@ function finish(){const mins=Math.max(1,Math.round((Date.now()-S.t0)/60000));con
 <tr><th>Fecha</th><td>${d.toLocaleDateString('es-MX')} ${d.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})}</td></tr>
 <tr><th>Al primer intento</th><td><b>${S.first} / ${tot} (${pct} %)</b></td></tr><tr><th>Modo</th><td>${S.fin?'sin apoyo (compruebo al enviar)':'guiado (colores y ayuda)'}</td></tr><tr><th>Ayudas</th><td>${S.helps}</td></tr><tr><th>Respuestas vistas</th><td>${S.shown}</td></tr><tr><th>Tildes</th><td>${S.tildes?'cuentan (desafío)':'solo las que cambian el significado'}</td></tr><tr><th>Tiempo</th><td>${mins} min</td></tr></table>
 ${miss.length?`<h3>Para repasar</h3><ul>${miss.map(x=>`<li>${esc(x.t==='fill'?x.say:x.a[0])}</li>`).join('')}</ul>`:'<p>¡Todo al primer intento!</p>'}
-<p class="hint">Si tu docente lo pide, toma una captura de esta pantalla. Esta práctica no lleva nota.</p>
+<p class="hint">Si tu docente lo pide, toma una captura de esta pantalla. Esta práctica no cambia tu nota de Canvas.</p>
 <button onclick="start()">Otra vez</button>${miss.length?'<button class="sec" id="rep">Solo los que fallé</button>':''}</div>`;
  const r=document.getElementById('rep');if(r)r.onclick=()=>{S.queue=miss.map(x=>({...x,again:false}));S.done=0;S.first=0;S.helps=0;S.shown=0;S.missed=new Set();S.seen=new Set();S.t0=Date.now();next()}}
 if(window.speechSynthesis)speechSynthesis.getVoices();
